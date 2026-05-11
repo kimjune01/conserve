@@ -348,6 +348,26 @@ mod test {
     }
 
     #[test]
+    fn error_when_source_does_not_exist() {
+        use std::path::Path;
+        let nonexistent = Path::new("/this/path/does/not/exist");
+        let source_tree = SourceTree::open(nonexistent).unwrap(); // This succeeds (lazy)
+        // Error happens when we try to iterate:
+        let result = source_tree.iter_entries(Apath::root(), Exclude::nothing(), TestMonitor::arc());
+        assert!(result.is_err(), "Should fail when source doesn't exist");
+        let err = result.unwrap_err();
+        let err_msg = format!("{err}");
+        assert!(
+            err_msg.contains("/this/path/does/not/exist"),
+            "Error should mention the path that doesn't exist, got: {err_msg}"
+        );
+        assert!(
+            err_msg.contains("source") || err_msg.contains("does not exist") || err_msg.contains("not found"),
+            "Error should indicate it's the source directory that doesn't exist, got: {err_msg}"
+        );
+    }
+
+    #[test]
     fn list_simple_directory() {
         let tf = TreeFixture::new();
         tf.create_file("bba");
