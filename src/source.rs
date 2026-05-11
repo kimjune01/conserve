@@ -171,7 +171,12 @@ impl Iter {
     /// subject to some exclusions
     fn new(root_path: &Path, subtree: Apath, exclude: Exclude) -> Result<Iter> {
         let start_path = subtree.below(root_path);
-        let start_metadata = fs::symlink_metadata(&start_path)?;
+        let start_metadata = fs::symlink_metadata(&start_path).map_err(|source| {
+            Error::ListSourceTree {
+                path: start_path.clone(),
+                source,
+            }
+        })?;
         // Preload iter to return the root and then recurse into it.
         let entry_deque: VecDeque<Entry> = [entry_from_fs_metadata(
             subtree.clone(),
